@@ -1,14 +1,26 @@
 package org.htw.prog2.aufgabe1;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.util.HashSet;
 
 public class SeqFile {
+    private boolean valid;
+    private String firstSequence;
+    private int numberOfSequences;
+    private HashSet<String> sequences;
+
     /**
      * Reads the specified FASTA file and stores sequences. In case the file does not exist or is not a valid FASTA
      * file, the Constructor does not throw an Exception. Instead, isValid() on the resulting object will return false.
      * @param filename
      */
     public SeqFile(String filename) {
+        this.firstSequence = null;
+        this.numberOfSequences = 0;
+        this.sequences = new HashSet<>();
+        this.valid = false;
+        readFile(filename);
     }
     
     /**
@@ -17,7 +29,41 @@ public class SeqFile {
      * @return false if the file could not be parsed (wrong format, does not exist), true otherwise.
      */
     private boolean readFile(String filename) {
-        return false;
+
+        StringBuilder curSeq = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
+            String line;
+
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty()) continue;
+                if (line.startsWith(">")) {
+                    if (!this.valid) {
+                        this.valid = true;
+                        } else {
+                            return false;
+                        }
+
+                    if (curSeq.length() > 0) {
+                        String seqString = curSeq.toString();
+                        if (this.numberOfSequences == 0){
+                            this.firstSequence =  seqString;
+                        }
+                        this.sequences.add(seqString);
+                        this.numberOfSequences++;
+
+                        curSeq.setLength(0);
+                    }
+                } else {
+                    // Header wird ignoriert, DNA wird gesammelt
+                    curSeq.append(line);
+                }
+
+            }
+            return this.valid;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -35,7 +81,7 @@ public class SeqFile {
      * @return The number of sequences read from the FASTA file, or 0 if isValid() is false.
      */
     public int getNumberOfSequences() {
-        return 0;
+        return this.numberOfSequences;
     }
 
     /**
@@ -59,6 +105,6 @@ public class SeqFile {
      * @return true if the FASTA file was read successfully, false otherwise.
      */
     public boolean isValid() {
-        return false;
+        return this.valid;
     }
 }
