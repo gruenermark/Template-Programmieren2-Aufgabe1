@@ -29,39 +29,31 @@ public class SeqFile {
      * @return false if the file could not be parsed (wrong format, does not exist), true otherwise.
      */
     private boolean readFile(String filename) {
+        int state = 0; // 0 = sequence name, 1 = sequence string
 
-        StringBuilder curSeq = new StringBuilder();
         try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
+            StringBuilder seq = new StringBuilder();
             String line;
+            while(br.ready())
 
             while ((line = br.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
                 if (line.startsWith(">")) {
-                    if (!this.valid) {
-                        this.valid = true;
-                        } else {
-                            return false;
-                        }
-
-                    if (curSeq.length() > 0) {
-                        String seqString = curSeq.toString();
-                        if (this.numberOfSequences == 0){
-                            this.firstSequence =  seqString;
-                        }
-                        this.sequences.add(seqString);
-                        this.numberOfSequences++;
-
-                        curSeq.setLength(0);
+                    this.valid = true;
+                    if (seq.length() > 0) {
+                        addSequence(seq);
                     }
-                } else {
-                    // Header wird ignoriert, DNA wird gesammelt
-                    curSeq.append(line);
-                }
 
+                } else {
+                    if (!this.valid) return false;
+                    seq.append(line);
+                }
+            }
+            if (this.valid && seq.length() > 0) {
+                addSequence(seq);
             }
             return this.valid;
         } catch (Exception e) {
+            this.valid = false;
             return false;
         }
     }
@@ -73,7 +65,18 @@ public class SeqFile {
      * @return The length of the added sequence.
      */
     private int addSequence(StringBuilder seq) {
-        return -1;
+        String seqString = seq.toString();
+
+        if (this.numberOfSequences == 0) {
+            this.firstSequence = seqString;
+        }
+
+        this.sequences.add(seqString);
+        this.numberOfSequences++;
+
+        int length = seq.length();
+        seq.setLength(0);
+        return length;
     }
 
     /**
@@ -89,7 +92,7 @@ public class SeqFile {
      * @return The sequences read from the FASTA file, or an empty HashSet if isValid() is false.
      */
     public HashSet<String> getSequences() {
-        return null;
+        return this.sequences;
     }
 
     /**
@@ -97,7 +100,10 @@ public class SeqFile {
      * @return The first sequence read from the FASTA file, or an empty String if isValid() is false.
      */
     public String getFirstSequence() {
-        return "";
+        if (!this.valid || this.firstSequence == null) {
+            return "";
+        }
+        return this.firstSequence;
     }
 
     /**
