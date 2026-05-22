@@ -29,12 +29,43 @@ public class SeqFile {
      * @return false if the file could not be parsed (wrong format, does not exist), true otherwise.
      */
     private boolean readFile(String filename) {
-        int state = 0; // 0 = sequence name, 1 = sequence string
 
         try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
             StringBuilder seq = new StringBuilder();
             String line;
-            while(br.ready())
+
+            line = br.readLine();
+            if(!line.startsWith(">")) {
+                this.valid = false;
+                return false;
+            }
+            int state = 0; // 0 = sequence name, 1 = sequence string
+            while(true) {
+                if(state == 0) {
+                    if (seq.length() > 0) {
+                        addSequence(seq);
+                    }
+                    seq = new StringBuilder();
+                    if(!br.ready()) {
+                        break;
+                    }
+                    state = 1;
+                } if(state == 1) {
+                    if(!br.ready()) {
+                        state = 0;
+                        continue;
+                    }
+                    line = br.readLine().trim();
+                    if(line.startsWith(">")) {
+                        state = 0;
+                    }
+                    else {
+                        seq.append(line.trim());
+                    }
+                }
+
+
+            }
 
             while ((line = br.readLine()) != null) {
                 if (line.startsWith(">")) {
